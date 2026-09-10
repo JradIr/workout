@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { AuthForm } from "@/components/auth-form";
 import { BarbellIcon } from "@/components/icons";
 import Link from "next/link";
@@ -13,9 +14,11 @@ export default function SignupPage() {
       </Link>
       <h1 className="mb-2 text-3xl font-semibold">Create your log</h1>
       <p className="mb-8 text-sm text-mute">
-        Email and password accounts via Supabase. Demo mode works without keys.
+        Email and password, or Continue with Google. Demo mode works without keys.
       </p>
-      <AuthForm mode="signup" />
+      <Suspense>
+        <AuthForm mode="signup" />
+      </Suspense>
     </div>
   );
 }

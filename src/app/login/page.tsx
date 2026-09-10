@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { AuthForm } from "@/components/auth-form";
 import { BarbellIcon } from "@/components/icons";
 import Link from "next/link";
@@ -13,9 +14,11 @@ export default function LoginPage() {
       </Link>
       <h1 className="mb-2 text-3xl font-semibold">Welcome back</h1>
       <p className="mb-8 text-sm text-mute">
-        Log in to keep training, or continue locally if Supabase is not set up yet.
+        Log in with email or Google. Demo mode still works without Supabase keys.
       </p>
-      <AuthForm mode="login" />
+      <Suspense>
+        <AuthForm mode="login" />
+      </Suspense>
     </div>
   );
 }

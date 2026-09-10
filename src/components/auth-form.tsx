@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { GoogleIcon } from "@/components/icons";
 import { isSupabaseConfigured } from "@/lib/config";
 import { createClient } from "@/lib/supabase/client";
 
@@ -10,11 +11,16 @@ type Mode = "login" | "signup";
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const configured = isSupabaseConfigured();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    searchParams.get("error") === "auth"
+      ? "Google sign-in didn't finish. Add http://localhost:3000/auth/callback to Supabase Redirect URLs."
+      : null,
+  );
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -60,6 +66,29 @@ export function AuthForm({ mode }: { mode: Mode }) {
     }
     router.push("/dashboard");
     router.refresh();
+  }
+
+  async function signInWithGoogle() {
+    setError(null);
+    setMessage(null);
+    if (!configured) {
+      setError("Add your real Supabase URL and anon key to .env.local first.");
+      return;
+    }
+
+    setPending(true);
+    const supabase = createClient();
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      },
+    });
+
+    if (oauthError) {
+      setPending(false);
+      setError(oauthError.message);
+    }
   }
 
   return (
@@ -120,6 +149,25 @@ export function AuthForm({ mode }: { mode: Mode }) {
               : "Log in"
             : "Continue in demo mode"}
       </button>
+
+      {configured ? (
+        <>
+          <div className="flex items-center gap-3 text-xs uppercase tracking-[0.18em] text-mute">
+            <span className="h-px flex-1 bg-line" />
+            or
+            <span className="h-px flex-1 bg-line" />
+          </div>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => void signInWithGoogle()}
+            className="btn-google"
+          >
+            <GoogleIcon className="h-5 w-5" />
+            Continue with Google
+          </button>
+        </>
+      ) : null}
 
       <p className="text-center text-sm text-mute">
         {mode === "signup" ? (
