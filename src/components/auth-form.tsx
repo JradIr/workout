@@ -16,11 +16,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [error, setError] = useState<string | null>(
-    searchParams.get("error") === "auth"
-      ? "Google sign-in didn't finish. Add http://localhost:3000/auth/callback to Supabase Redirect URLs."
-      : null,
-  );
+  const [error, setError] = useState<string | null>(() => {
+    if (searchParams.get("error") === "auth") {
+      return "Google sign-in didn't finish. Add http://localhost:3000/auth/callback to Supabase Redirect URLs.";
+    }
+    if (!configured) {
+      return "NEXT_PUBLIC_SUPABASE_ANON_KEY is not a real anon key yet. In API settings copy the JWT (starts with eyJ), not the REST URL.";
+    }
+    return null;
+  });
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -30,7 +34,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setMessage(null);
 
     if (!configured) {
-      router.push("/dashboard");
+      setError("NEXT_PUBLIC_SUPABASE_ANON_KEY is not a real anon key yet. In API settings copy the JWT (starts with eyJ), not the REST URL.");
       return;
     }
 
@@ -72,7 +76,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setError(null);
     setMessage(null);
     if (!configured) {
-      setError("Add your real Supabase URL and anon key to .env.local first.");
+      setError("NEXT_PUBLIC_SUPABASE_ANON_KEY is not a real anon key yet. In API settings copy the JWT (starts with eyJ), not the REST URL.");
       return;
     }
 
@@ -110,7 +114,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <span className="mb-1.5 block text-sm text-mute">Email</span>
         <input
           type="email"
-          required={configured}
+          required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           className="field"
@@ -123,7 +127,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <span className="mb-1.5 block text-sm text-mute">Password</span>
         <input
           type="password"
-          required={configured}
+          required
           minLength={6}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
@@ -141,33 +145,24 @@ export function AuthForm({ mode }: { mode: Mode }) {
       ) : null}
 
       <button type="submit" disabled={pending} className="btn-primary w-full">
-        {pending
-          ? "Working..."
-          : configured
-            ? mode === "signup"
-              ? "Create account"
-              : "Log in"
-            : "Continue in demo mode"}
+        {pending ? "Working..." : mode === "signup" ? "Create account" : "Log in"}
       </button>
 
-      {configured ? (
-        <>
-          <div className="flex items-center gap-3 text-xs uppercase tracking-[0.18em] text-mute">
-            <span className="h-px flex-1 bg-line" />
-            or
-            <span className="h-px flex-1 bg-line" />
-          </div>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => void signInWithGoogle()}
-            className="btn-google"
-          >
-            <GoogleIcon className="h-5 w-5" />
-            Continue with Google
-          </button>
-        </>
-      ) : null}
+      <div className="flex items-center gap-3 text-xs uppercase tracking-[0.18em] text-mute">
+        <span className="h-px flex-1 bg-line" />
+        or
+        <span className="h-px flex-1 bg-line" />
+      </div>
+
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => void signInWithGoogle()}
+        className="btn-google"
+      >
+        <GoogleIcon className="h-5 w-5" />
+        Continue with Google
+      </button>
 
       <p className="text-center text-sm text-mute">
         {mode === "signup" ? (

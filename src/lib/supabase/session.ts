@@ -11,7 +11,18 @@ const APP_PREFIXES = [
 ];
 
 export async function updateSession(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  const isApp = APP_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+  );
+  const isAuth = path === "/login" || path === "/signup";
+
   if (!isSupabaseConfigured()) {
+    if (isApp) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      return NextResponse.redirect(url);
+    }
     return NextResponse.next({ request });
   }
 
@@ -41,12 +52,6 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const path = request.nextUrl.pathname;
-  const isApp = APP_PREFIXES.some(
-    (prefix) => path === prefix || path.startsWith(`${prefix}/`),
-  );
-  const isAuth = path === "/login" || path === "/signup";
 
   if (isApp && !user) {
     const url = request.nextUrl.clone();

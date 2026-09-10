@@ -9,7 +9,7 @@ import type { WeightUnit } from "@/lib/types";
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { loading, configured, profile, email, workouts, updateProfile, signOut } =
+  const { loading, profile, email, workouts, updateProfile, signOut } =
     useTracker();
   const [name, setName] = useState<string | undefined>(undefined);
   const [unit, setUnit] = useState<WeightUnit | undefined>(undefined);
@@ -34,7 +34,7 @@ export default function ProfilePage() {
 
   async function onSignOut() {
     await signOut();
-    router.push("/");
+    router.push("/login");
   }
 
   return (
@@ -84,33 +84,15 @@ export default function ProfilePage() {
           <dt className="text-mute">Workouts logged</dt>
           <dd className="font-mono">{workouts.length}</dd>
         </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-mute">Mode</dt>
-          <dd>{configured ? "Supabase" : "Demo / local"}</dd>
-        </div>
       </dl>
 
-      {!configured ? (
-        <div className="mt-5 rounded-3xl border border-line p-4 text-sm leading-6 text-mute">
-          <p className="mb-2 font-medium text-white">Turn on real accounts</p>
-          <ol className="list-decimal space-y-1 pl-5">
-            <li>Create a free project at supabase.com</li>
-            <li>Run <code className="text-lime">supabase/schema.sql</code> in the SQL editor</li>
-            <li>
-              Copy URL + anon key into <code className="text-lime">.env.local</code>
-            </li>
-            <li>Restart the dev server</li>
-          </ol>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => void onSignOut()}
-          className="mt-6 w-full rounded-2xl border border-line py-3 text-sm text-mute"
-        >
-          Sign out
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => void onSignOut()}
+        className="mt-6 w-full rounded-2xl border border-line py-3 text-sm text-mute"
+      >
+        Sign out
+      </button>
     </div>
   );
 }
