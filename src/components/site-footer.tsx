@@ -21,7 +21,7 @@ export function SiteFooter() {
           <Link href="/signup" className="hover:text-lime">
             Sign up
           </Link>
-          <Link href="/dashboard" className="hover:text-lime">
+          <Link href="/" className="hover:text-lime">
             Home
           </Link>
         </nav>
