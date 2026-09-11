@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { format, parseISO } from "date-fns";
 import {
   CartesianGrid,
@@ -14,10 +15,17 @@ import {
 export function ProgressChart({
   data,
   unit,
+  empty = "Log this lift a couple of times to see a chart.",
 }: {
   data: { date: string; value: number }[];
   unit: string;
+  empty?: string;
 }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(true);
+  }, []);
+
   const points = data.map((point) => ({
     ...point,
     label: format(parseISO(point.date), "MMM d"),
@@ -26,9 +34,13 @@ export function ProgressChart({
   if (points.length === 0) {
     return (
       <div className="flex h-56 items-center justify-center rounded-3xl border border-dashed border-line text-sm text-mute">
-        Log this lift a couple of times to see a chart.
+        {empty}
       </div>
     );
+  }
+
+  if (!ready) {
+    return <div className="h-56 rounded-3xl border border-line bg-ink-800" />;
   }
 
   return (

@@ -42,6 +42,49 @@ export type WorkoutInsert = {
       reps: number | null;
       weight: number | null;
       rpe: number | null;
+      completed?: boolean;
     }[];
   }[];
+};
+
+export type RoutineKind = "workout" | "rest";
+
+export type RoutineExercise = {
+  id: string;
+  routine_day_id: string;
+  name: string;
+  sort_order: number;
+  set_count: number;
+  default_reps: number | null;
+};
+
+export type RoutineExerciseDraft = {
+  name: string;
+  set_count: number;
+  default_reps: number | null;
+};
+
+export type RoutineDay = {
+  id: string;
+  user_id: string;
+  weekday: number;
+  kind: RoutineKind;
+  title: string;
+  template_name: string | null;
+  exercises: RoutineExercise[];
+};
+
+export type DayCompletion = {
+  id: string;
+  user_id: string;
+  day: string;
+  title: string;
+};
+
+export type BodyweightEntry = {
+  id: string;
+  user_id: string;
+  day: string;
+  weight: number;
+  unit: WeightUnit;
 };

@@ -46,14 +46,22 @@ export default function WorkoutDetailPage() {
         eyebrow={format(parseISO(workout.performed_at), "EEEE d MMM")}
         title={workout.title}
         action={
-          <button
-            type="button"
-            onClick={() => void onDelete()}
-            className="rounded-2xl p-2 text-mute hover:text-danger"
-            aria-label="Delete workout"
-          >
-            <TrashIcon className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            <Link
+              href={`/log?workoutId=${workout.id}`}
+              className="rounded-2xl px-3 py-2 text-sm font-medium text-lime"
+            >
+              Edit
+            </Link>
+            <button
+              type="button"
+              onClick={() => void onDelete()}
+              className="rounded-2xl p-2 text-mute hover:text-danger"
+              aria-label="Delete workout"
+            >
+              <TrashIcon className="h-5 w-5" />
+            </button>
+          </div>
         }
       />
 
@@ -74,7 +82,9 @@ export default function WorkoutDetailPage() {
             {exercise.sets.map((set) => (
               <div
                 key={set.id}
-                className="grid grid-cols-4 gap-2 border-t border-line py-2 font-mono text-sm"
+                className={`grid grid-cols-4 gap-2 border-t border-line py-2 font-mono text-sm ${
+                  set.completed ? "" : "text-mute line-through"
+                }`}
               >
                 <span className="text-mute">{set.set_number}</span>
                 <span>{set.weight ?? "—"}</span>

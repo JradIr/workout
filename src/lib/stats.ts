@@ -109,3 +109,10 @@ export function sortWorkout(workout: Workout): Workout {
       })),
   };
 }
+
+export function lastExerciseSets(workouts: Workout[], name: string) {
+  const match = workouts.find((workout) =>
+    workout.exercises.some((exercise) => exercise.name === name),
+  );
+  return match?.exercises.find((exercise) => exercise.name === name)?.sets ?? null;
+}

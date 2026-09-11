@@ -3,8 +3,8 @@ import { BarbellIcon } from "@/components/icons";
 
 export function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-line bg-ink-800/50">
-      <div className="mx-auto flex max-w-5xl flex-col gap-10 px-5 py-12 sm:flex-row sm:items-center sm:justify-between sm:py-16">
+    <footer className="mt-16 w-full border-t border-line bg-ink-800/50">
+      <div className="flex w-full flex-col gap-10 px-5 py-12 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-16">
         <div>
           <Link href="/" className="flex items-center gap-3 text-lime">
             <BarbellIcon className="h-7 w-7" />
@@ -27,10 +27,13 @@ export function SiteFooter() {
           <Link href="/signup" className="hover:text-lime">
             Sign up
           </Link>
+          <Link href="/#faq" className="hover:text-lime">
+            FAQ
+          </Link>
         </nav>
       </div>
-      <div className="border-t border-line">
-        <p className="mx-auto max-w-5xl px-5 py-4 text-center text-xs text-mute sm:text-left">
+      <div className="w-full border-t border-line">
+        <p className="px-5 py-4 text-center text-xs text-mute sm:px-8 sm:text-left">
           © {new Date().getFullYear()} Forge. All rights reserved.
         </p>
       </div>

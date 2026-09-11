@@ -5,7 +5,16 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { GoogleIcon } from "@/components/icons";
 import { isSupabaseConfigured } from "@/lib/config";
+import { safeNextPath } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/client";
+
+function friendlyAuthError(raw: string) {
+  const text = decodeURIComponent(raw.replace(/\+/g, " "));
+  if (/unable to exchange external code/i.test(text)) {
+    return "Google signed you in, but Supabase could not finish the token exchange. In Google Cloud, Authorized redirect URI must be https://uexppshrahzeijdolimk.supabase.co/auth/v1/callback (not localhost). Then paste the same Web client ID and Client Secret into Supabase → Authentication → Google and save.";
+  }
+  return text;
+}
 
 type Mode = "login" | "signup";
 
@@ -13,15 +22,20 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const configured = isSupabaseConfigured();
+  const next = safeNextPath(searchParams.get("next"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(() => {
+    const description = searchParams.get("error_description");
+    if (description) {
+      return friendlyAuthError(description);
+    }
     if (searchParams.get("error") === "auth") {
-      return "Google sign-in didn't finish. Add http://localhost:3000/auth/callback to Supabase Redirect URLs.";
+      return "Google sign-in didn't finish. Try Continue with Google again.";
     }
     if (!configured) {
-      return "NEXT_PUBLIC_SUPABASE_ANON_KEY is not a real anon key yet. In API settings copy the JWT (starts with eyJ), not the REST URL.";
+      return "NEXT_PUBLIC_SUPABASE_ANON_KEY is not a real anon key yet. In API settings copy the JWT (starts with eyJ) or sb_publishable_ key, not the REST URL.";
     }
     return null;
   });
@@ -47,7 +61,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         password,
         options: {
           data: { display_name: displayName || email.split("@")[0] },
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
         },
       });
       setPending(false);
@@ -68,7 +82,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       setError(signInError.message);
       return;
     }
-    router.push("/dashboard");
+    router.push(next);
     router.refresh();
   }
 
@@ -85,7 +99,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
       },
     });
 

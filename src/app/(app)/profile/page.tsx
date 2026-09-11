@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { ScreenSkeleton } from "@/components/screen-skeleton";
@@ -85,6 +86,13 @@ export default function ProfilePage() {
           <dd className="font-mono">{workouts.length}</dd>
         </div>
       </dl>
+
+      <Link
+        href="/schedule"
+        className="mt-4 block rounded-2xl border border-line py-3 text-center text-sm font-medium"
+      >
+        Weekly schedule
+      </Link>
 
       <button
         type="button"

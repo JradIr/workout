@@ -5,20 +5,37 @@ import { format, parseISO } from "date-fns";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { ScreenSkeleton } from "@/components/screen-skeleton";
+import { WeekBoard } from "@/components/week-board";
+import {
+  completedOnDay,
+  loggedOnDay,
+  planForWeekday,
+  trainingStreak,
+  weekDates,
+} from "@/lib/schedule";
 import { personalRecords, thisWeekWorkouts, workoutVolume } from "@/lib/stats";
 import { useTracker } from "@/lib/tracker-context";
 
 export default function DashboardPage() {
-  const { loading, profile, workouts } = useTracker();
+  const { loading, profile, workouts, routineDays, completions, error } =
+    useTracker();
 
   if (loading) return <ScreenSkeleton />;
 
   const name = profile?.display_name || "lifter";
   const week = thisWeekWorkouts(workouts);
   const weekVolume = week.reduce((sum, workout) => sum + workoutVolume(workout), 0);
+  const sessions = weekDates().filter(({ key, weekday }) => {
+    const plan = planForWeekday(routineDays, weekday);
+    return (
+      loggedOnDay(workouts, key) ||
+      (plan.kind !== "rest" && Boolean(completedOnDay(completions, key)))
+    );
+  }).length;
   const records = personalRecords(workouts).slice(0, 4);
   const last = workouts[0];
   const unit = profile?.unit ?? "kg";
+  const streak = trainingStreak(routineDays, workouts, completions);
 
   return (
     <div>
@@ -32,20 +49,35 @@ export default function DashboardPage() {
         }
       />
 
-      <div className="mb-5 grid grid-cols-2 gap-3">
+      {error ? (
+        <p className="mb-4 rounded-2xl bg-danger/10 px-3 py-2 text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+
+      <WeekBoard />
+
+      <div className="mb-5 grid grid-cols-3 gap-3">
         <div className="rounded-3xl bg-ink-800 p-4">
-          <p className="text-xs uppercase tracking-wide text-mute">This week</p>
+          <p className="text-xs uppercase tracking-wide text-mute">Week</p>
           <p className="mt-2 font-mono text-3xl font-semibold text-lime">
-            {week.length}
+            {sessions}
           </p>
-          <p className="text-sm text-mute">workouts</p>
+          <p className="text-sm text-mute">sessions</p>
+        </div>
+        <div className="rounded-3xl bg-ink-800 p-4">
+          <p className="text-xs uppercase tracking-wide text-mute">Streak</p>
+          <p className="mt-2 font-mono text-3xl font-semibold text-lime">
+            {streak}
+          </p>
+          <p className="text-sm text-mute">days</p>
         </div>
         <div className="rounded-3xl bg-ink-800 p-4">
           <p className="text-xs uppercase tracking-wide text-mute">Volume</p>
-          <p className="mt-2 font-mono text-3xl font-semibold">
+          <p className="mt-2 font-mono text-2xl font-semibold sm:text-3xl">
             {Math.round(weekVolume).toLocaleString()}
           </p>
-          <p className="text-sm text-mute">{unit} this week</p>
+          <p className="text-sm text-mute">{unit}</p>
         </div>
       </div>
 
@@ -63,11 +95,11 @@ export default function DashboardPage() {
         </Link>
       ) : (
         <EmptyState
-          title="No workouts yet"
-          body="Start with Push, Pull, or Legs. It takes about a minute."
+          title="No sets logged yet"
+          body="Your week is already planned. Mark today done, or log sets if you want the numbers."
           action={
-            <Link href="/log" className="btn-primary">
-              Log your first workout
+            <Link href="/schedule" className="btn-primary">
+              View schedule
             </Link>
           }
         />
