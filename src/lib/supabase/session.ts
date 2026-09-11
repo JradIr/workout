@@ -9,6 +9,7 @@ const APP_PREFIXES = [
   "/progress",
   "/profile",
   "/schedule",
+  "/onboarding",
 ];
 
 export async function updateSession(request: NextRequest) {

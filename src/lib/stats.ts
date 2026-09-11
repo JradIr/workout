@@ -110,9 +110,32 @@ export function sortWorkout(workout: Workout): Workout {
   };
 }
 
-export function lastExerciseSets(workouts: Workout[], name: string) {
-  const match = workouts.find((workout) =>
-    workout.exercises.some((exercise) => exercise.name === name),
+export function lastExerciseSets(
+  workouts: Workout[],
+  name: string,
+  excludeId?: string | null,
+) {
+  const match = workouts.find(
+    (workout) =>
+      workout.id !== excludeId &&
+      workout.exercises.some((exercise) => exercise.name === name),
   );
   return match?.exercises.find((exercise) => exercise.name === name)?.sets ?? null;
+}
+
+export function lastSetLabel(
+  workouts: Workout[],
+  name: string,
+  excludeId?: string | null,
+) {
+  const sets = lastExerciseSets(workouts, name, excludeId);
+  if (!sets?.length) return "—";
+  const last =
+    [...sets].reverse().find((set) => set.weight != null || set.reps != null) ??
+    sets.at(-1);
+  if (!last) return "—";
+  if (last.weight != null && last.reps != null) return `${last.weight}×${last.reps}`;
+  if (last.weight != null) return String(last.weight);
+  if (last.reps != null) return `${last.reps}r`;
+  return "—";
 }

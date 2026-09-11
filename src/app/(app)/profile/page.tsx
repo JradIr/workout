@@ -1,23 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { ScreenSkeleton } from "@/components/screen-skeleton";
+import { restSeconds, setRestSeconds, setShowRpe, showRpe } from "@/lib/prefs";
 import { useTracker } from "@/lib/tracker-context";
 import type { WeightUnit } from "@/lib/types";
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { loading, profile, email, workouts, updateProfile, signOut } =
+  const { loading, profile, email, workouts, updateProfile, signOut, userId } =
     useTracker();
   const [name, setName] = useState<string | undefined>(undefined);
   const [unit, setUnit] = useState<WeightUnit | undefined>(undefined);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [rpeOn, setRpeOn] = useState(false);
+  const [rest, setRest] = useState(90);
   const displayName = name ?? profile?.display_name ?? "";
   const displayUnit = unit ?? profile?.unit ?? "kg";
+
+  useEffect(() => {
+    setRpeOn(showRpe(userId));
+    setRest(restSeconds(userId));
+  }, [userId]);
 
   if (loading) return <ScreenSkeleton />;
 
@@ -76,6 +84,49 @@ export default function ProfilePage() {
         </button>
       </form>
 
+      <section className="mt-8 rounded-3xl bg-ink-800 p-4">
+        <h2 className="text-sm font-medium uppercase tracking-wide text-mute">Gym</h2>
+        <label className="mt-4 flex items-center justify-between gap-3">
+          <span>Show RPE</span>
+          <input
+            type="checkbox"
+            checked={rpeOn}
+            onChange={(event) => {
+              setShowRpe(userId, event.target.checked);
+              setRpeOn(event.target.checked);
+            }}
+            className="h-5 w-5 accent-lime"
+          />
+        </label>
+        <p className="mt-4 text-sm text-mute">Rest timer after a checked set</p>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {[60, 90, 120].map((seconds) => (
+            <button
+              key={seconds}
+              type="button"
+              onClick={() => {
+                setRestSeconds(userId, seconds);
+                setRest(seconds);
+              }}
+              className={`rounded-2xl py-2 text-sm font-medium ${
+                rest === seconds ? "bg-lime text-ink-950" : "bg-ink-700 text-mute"
+              }`}
+            >
+              {seconds}s
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-4 rounded-3xl border border-line bg-ink-800 p-4 text-sm leading-6 text-mute">
+        <h2 className="font-medium text-white">How to use Forge</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li>Home is today. Start workout to record sets.</li>
+          <li>Tap a week row to change the lifts.</li>
+          <li>Add this site to your Home Screen for an app icon.</li>
+        </ul>
+      </section>
+
       <dl className="mt-8 space-y-3 rounded-3xl bg-ink-800 p-4 text-sm">
         <div className="flex justify-between gap-4">
           <dt className="text-mute">Email</dt>
@@ -91,7 +142,7 @@ export default function ProfilePage() {
         href="/schedule"
         className="mt-4 block rounded-2xl border border-line py-3 text-center text-sm font-medium"
       >
-        Weekly schedule
+        Weekly plan
       </Link>
 
       <button

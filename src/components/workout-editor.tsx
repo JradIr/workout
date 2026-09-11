@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { ExercisePicker } from "@/components/exercise-picker";
+import { RestTimer } from "@/components/rest-timer";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -11,6 +12,13 @@ import {
   TrashIcon,
 } from "@/components/icons";
 import { WORKOUT_TEMPLATES } from "@/lib/exercises";
+import {
+  clearDraft,
+  loadDraft,
+  restSeconds,
+  saveDraft,
+  showRpe as showRpePref,
+} from "@/lib/prefs";
 import { planForWeekday } from "@/lib/schedule";
 import { lastExerciseSets } from "@/lib/stats";
 import { useTracker } from "@/lib/tracker-context";
@@ -36,7 +44,7 @@ function newSet(previous?: Partial<DraftSet>): DraftSet {
     reps: previous?.reps ?? "8",
     weight: previous?.weight ?? "",
     rpe: previous?.rpe ?? "",
-    completed: previous?.completed ?? true,
+    completed: previous?.completed ?? false,
   };
 }
 
@@ -53,7 +61,7 @@ function setsFromHistory(
       reps: prev?.reps != null ? String(prev.reps) : defaultReps,
       weight: prev?.weight != null ? String(prev.weight) : "",
       rpe: prev?.rpe != null ? String(prev.rpe) : "",
-      completed: true,
+      completed: false,
     });
   });
 }
@@ -73,20 +81,39 @@ function moveItem<T>(items: T[], index: number, direction: -1 | 1) {
   return copy;
 }
 
+function fromWorkout(workout: Workout): DraftExercise[] {
+  return workout.exercises.map((exercise) => ({
+    id: crypto.randomUUID(),
+    name: exercise.name,
+    sets: exercise.sets.map((set) =>
+      newSet({
+        reps: set.reps != null ? String(set.reps) : "",
+        weight: set.weight != null ? String(set.weight) : "",
+        rpe: set.rpe != null ? String(set.rpe) : "",
+        completed: false,
+      }),
+    ),
+  }));
+}
+
 export function WorkoutEditor({
   plan,
   weekday,
   date: dateParam,
   workoutId,
+  duplicate,
 }: {
   plan?: string | null;
   weekday?: number | null;
   date?: string | null;
   workoutId?: string | null;
+  duplicate?: boolean;
 }) {
   const router = useRouter();
-  const { saveWorkout, updateWorkout, profile, routineDays, workouts } = useTracker();
+  const { saveWorkout, updateWorkout, profile, routineDays, workouts, userId } =
+    useTracker();
   const unit = profile?.unit ?? "kg";
+  const rpeOn = showRpePref(userId);
   const existing = workoutId ? workouts.find((item) => item.id === workoutId) : null;
   const routineDay =
     weekday != null ? planForWeekday(routineDays, weekday) : undefined;
@@ -94,16 +121,22 @@ export function WorkoutEditor({
   const template = WORKOUT_TEMPLATES.find(
     (item) => item.name.toLowerCase() === plan?.trim().toLowerCase(),
   );
-
-  const [title, setTitle] = useState(
-    existing?.title ?? titleFromRoutine ?? template?.name ?? "Workout",
-  );
-  const [notes, setNotes] = useState(existing?.notes ?? "");
-  const [date, setDate] = useState(
+  const initialDate =
     existing
       ? format(parseISO(existing.performed_at), "yyyy-MM-dd")
-      : dateParam || format(new Date(), "yyyy-MM-dd"),
+      : dateParam || format(new Date(), "yyyy-MM-dd");
+  const draft = !existing ? loadDraft(userId, initialDate) : null;
+
+  const [title, setTitle] = useState(
+    existing?.title ??
+      draft?.title ??
+      (duplicate ? workouts[0]?.title : undefined) ??
+      titleFromRoutine ??
+      template?.name ??
+      "Workout",
   );
+  const [notes, setNotes] = useState(existing?.notes ?? draft?.notes ?? "");
+  const [date, setDate] = useState(initialDate);
   const [exercises, setExercises] = useState<DraftExercise[]>(() => {
     if (existing) {
       return existing.exercises.map((exercise) => ({
@@ -117,6 +150,10 @@ export function WorkoutEditor({
           completed: set.completed,
         })),
       }));
+    }
+    if (draft?.exercises.length) return draft.exercises;
+    if (duplicate && workouts[0]) {
+      return fromWorkout(workouts[0]);
     }
     if (routineDay && routineDay.kind === "workout" && routineDay.exercises.length > 0) {
       return routineDay.exercises.map((exercise) => ({
@@ -142,6 +179,15 @@ export function WorkoutEditor({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resting, setResting] = useState(false);
+
+  useEffect(() => {
+    if (existing || !userId) return;
+    const timer = window.setTimeout(() => {
+      saveDraft(userId, { date, title, notes, weekday: weekday ?? null, exercises });
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [date, existing, exercises, notes, title, userId, weekday]);
 
   const canSave = useMemo(
     () => exercises.some((exercise) => exercise.name.trim().length > 0),
@@ -169,6 +215,22 @@ export function WorkoutEditor({
         sets: setsFromHistory(workouts, name, 3, "8"),
       })),
     );
+  }
+
+  function toggleSet(exerciseId: string, setId: string, completed: boolean) {
+    setExercises((current) =>
+      current.map((item) =>
+        item.id === exerciseId
+          ? {
+              ...item,
+              sets: item.sets.map((row) =>
+                row.id === setId ? { ...row, completed } : row,
+              ),
+            }
+          : item,
+      ),
+    );
+    if (completed) setResting(true);
   }
 
   async function onSave() {
@@ -200,17 +262,23 @@ export function WorkoutEditor({
       };
       if (existing) {
         await updateWorkout(existing.id, payload);
+        clearDraft(userId, date);
         router.push(`/history/${existing.id}`);
       } else {
         const workout = await saveWorkout(payload);
+        clearDraft(userId, date);
         router.push(`/history/${workout.id}`);
       }
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Could not save.");
+      setError(saveError instanceof Error ? saveError.message : "Could not save. Draft is on this phone.");
     } finally {
       setSaving(false);
     }
   }
+
+  const setCols = rpeOn
+    ? "grid-cols-[1.7rem_minmax(3.5rem,1fr)_1fr_1fr_1fr_1.6rem]"
+    : "grid-cols-[1.7rem_minmax(3.5rem,1fr)_1fr_1fr_1.6rem]";
 
   return (
     <div className="space-y-5">
@@ -249,6 +317,18 @@ export function WorkoutEditor({
               </button>
             ))}
           </div>
+          {workouts[0] ? (
+            <button
+              type="button"
+              onClick={() => {
+                setTitle(workouts[0].title);
+                setExercises(fromWorkout(workouts[0]));
+              }}
+              className="mt-3 text-sm font-medium text-lime"
+            >
+              Repeat last session
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -307,46 +387,42 @@ export function WorkoutEditor({
               </button>
             </div>
 
-            <div className="mb-2 grid grid-cols-[1.6rem_2rem_1fr_1fr_1fr_1.6rem] gap-2 text-[11px] uppercase tracking-wide text-mute">
-              <span />
-              <span>Set</span>
+            <div className={`mb-2 grid gap-2 text-[11px] uppercase tracking-wide text-mute ${setCols}`}>
+              <span>✓</span>
+              <span>Last</span>
               <span>{unit}</span>
               <span>Reps</span>
-              <span>RPE</span>
+              {rpeOn ? <span>RPE</span> : null}
               <span />
             </div>
 
             <div className="space-y-2">
-              {exercise.sets.map((set, setIndex) => (
-                <div
-                  key={set.id}
-                  className="grid grid-cols-[1.6rem_2rem_1fr_1fr_1fr_1.6rem] items-center gap-2"
-                >
+              {exercise.sets.map((set, setIndex) => {
+                const prev =
+                  lastExerciseSets(workouts, exercise.name, existing?.id)?.[
+                    setIndex
+                  ] ?? lastExerciseSets(workouts, exercise.name, existing?.id)?.at(-1);
+                const lastText =
+                  prev?.weight != null && prev?.reps != null
+                    ? `${prev.weight}×${prev.reps}`
+                    : prev?.weight != null
+                      ? String(prev.weight)
+                      : "—";
+                return (
+                <div key={set.id} className={`grid items-center gap-2 ${setCols}`}>
                   <input
                     type="checkbox"
                     checked={set.completed}
                     onChange={(event) =>
-                      setExercises((current) =>
-                        current.map((item) =>
-                          item.id === exercise.id
-                            ? {
-                                ...item,
-                                sets: item.sets.map((row) =>
-                                  row.id === set.id
-                                    ? { ...row, completed: event.target.checked }
-                                    : row,
-                                ),
-                              }
-                            : item,
-                        ),
-                      )
+                      toggleSet(exercise.id, set.id, event.target.checked)
                     }
-                    className="h-4 w-4 accent-lime"
-                    aria-label={`Set ${setIndex + 1} completed`}
+                    className="h-5 w-5 accent-lime"
+                    aria-label={`Set ${setIndex + 1} done`}
                   />
-                  <span className="font-mono text-sm text-mute">{setIndex + 1}</span>
+                  <span className="font-mono text-xs text-mute">{lastText}</span>
                   <input
                     inputMode="decimal"
+                    enterKeyHint="next"
                     value={set.weight}
                     onChange={(event) =>
                       setExercises((current) =>
@@ -364,11 +440,12 @@ export function WorkoutEditor({
                         ),
                       )
                     }
-                    className="field !px-2 !py-2 font-mono"
+                    className="field !px-2 !py-3 font-mono text-base"
                     placeholder="0"
                   />
                   <input
                     inputMode="numeric"
+                    enterKeyHint="next"
                     value={set.reps}
                     onChange={(event) =>
                       setExercises((current) =>
@@ -386,31 +463,33 @@ export function WorkoutEditor({
                         ),
                       )
                     }
-                    className="field !px-2 !py-2 font-mono"
+                    className="field !px-2 !py-3 font-mono text-base"
                     placeholder="0"
                   />
-                  <input
-                    inputMode="decimal"
-                    value={set.rpe}
-                    onChange={(event) =>
-                      setExercises((current) =>
-                        current.map((item) =>
-                          item.id === exercise.id
-                            ? {
-                                ...item,
-                                sets: item.sets.map((row) =>
-                                  row.id === set.id
-                                    ? { ...row, rpe: event.target.value }
-                                    : row,
-                                ),
-                              }
-                            : item,
-                        ),
-                      )
-                    }
-                    className="field !px-2 !py-2 font-mono"
-                    placeholder="—"
-                  />
+                  {rpeOn ? (
+                    <input
+                      inputMode="decimal"
+                      value={set.rpe}
+                      onChange={(event) =>
+                        setExercises((current) =>
+                          current.map((item) =>
+                            item.id === exercise.id
+                              ? {
+                                  ...item,
+                                  sets: item.sets.map((row) =>
+                                    row.id === set.id
+                                      ? { ...row, rpe: event.target.value }
+                                      : row,
+                                  ),
+                                }
+                              : item,
+                          ),
+                        )
+                      }
+                      className="field !px-2 !py-3 font-mono"
+                      placeholder="—"
+                    />
+                  ) : null}
                   <button
                     type="button"
                     aria-label="Delete set"
@@ -432,7 +511,8 @@ export function WorkoutEditor({
                     <TrashIcon className="h-4 w-4" />
                   </button>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <button
@@ -480,13 +560,15 @@ export function WorkoutEditor({
         <p className="rounded-2xl bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>
       ) : null}
 
+      <p className="text-center text-xs text-mute">Draft saves on this phone if the signal drops.</p>
+
       <button
         type="button"
         onClick={() => void onSave()}
         disabled={saving || !canSave}
         className="btn-primary w-full"
       >
-        {saving ? "Saving..." : existing ? "Save changes" : "Save workout"}
+        {saving ? "Saving..." : existing ? "Save changes" : "Save session"}
       </button>
 
       <ExercisePicker
@@ -494,6 +576,10 @@ export function WorkoutEditor({
         onClose={() => setPickerOpen(false)}
         onPick={addExercise}
       />
+
+      {resting ? (
+        <RestTimer seconds={restSeconds(userId)} onClose={() => setResting(false)} />
+      ) : null}
     </div>
   );
 }

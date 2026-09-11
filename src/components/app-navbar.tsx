@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BarbellIcon } from "@/components/icons";
+import { todayLogHref } from "@/lib/schedule";
 import { useTracker } from "@/lib/tracker-context";
 
 const links = [
@@ -79,13 +80,13 @@ export function AppNavbar() {
                 href="/schedule"
                 className="block rounded-xl px-3 py-2 text-sm text-mute hover:bg-ink-700 hover:text-white"
               >
-                Weekly schedule
+                Week plan
               </Link>
               <Link
-                href="/log"
+                href={todayLogHref()}
                 className="block rounded-xl px-3 py-2 text-sm text-mute hover:bg-ink-700 hover:text-white"
               >
-                Log workout
+                Start workout
               </Link>
               <button
                 type="button"

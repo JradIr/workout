@@ -10,7 +10,7 @@ const steps = [
   {
     n: "02",
     title: "Train",
-    body: "Tap the day, log sets, or tap I did it if you already know the session.",
+    body: "Home is today’s table. Start workout to record sets, or mark the day done if you already trained.",
   },
   {
     n: "03",
@@ -38,11 +38,11 @@ const faqs = [
   },
   {
     q: "Can I skip logging sets?",
-    a: "If the day is already on your schedule, tap I did it. Rest days don't break your streak.",
+    a: "If the day is already on your week plan, tap Mark done. Rest days don't break your streak.",
   },
   {
     q: "Can I change the lifts?",
-    a: "Tap a day on Schedule. Add, remove, or reorder exercises. Log sets loads your list, not a hardcoded template.",
+    a: "Tap a day on Home or Schedule. Add, remove, or reorder exercises. Start workout loads your list, not a hardcoded template.",
   },
 ];
 
@@ -55,11 +55,11 @@ export default function HomePage() {
             Workout tracker
           </p>
           <h1 className="max-w-xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-            Your week. Your lifts. Log the sets when you want.
+            Your week. Your lifts. Today’s table is the gym screen.
           </h1>
           <p className="mt-5 max-w-lg text-base leading-7 text-mute sm:text-lg">
-            Forge is a gym tracker with a real weekly plan. Edit Push, Pull, or
-            whatever you actually train — then mark the day done or log the numbers.
+            Forge is a gym tracker with a glanceable week and a fat set table for
+            today. Pick a plan, then start the session from Home.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link href="/signup" className="btn-primary w-full sm:w-auto sm:px-6">
@@ -75,36 +75,58 @@ export default function HomePage() {
         </div>
 
         <div className="rounded-3xl border border-line bg-ink-800 p-5">
-          <p className="text-xs uppercase tracking-wide text-mute">Home</p>
-          <div className="mt-3 flex items-end justify-between">
+          <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="font-mono text-4xl font-semibold text-lime">4</p>
-              <p className="text-sm text-mute">day streak</p>
+              <p className="text-xs uppercase tracking-wide text-mute">Today</p>
+              <p className="mt-1 text-2xl font-semibold">Push</p>
             </div>
-            <p className="rounded-full bg-lime/15 px-3 py-1 text-xs font-medium text-lime">
-              Push · done
-            </p>
+            <span className="rounded-full bg-lime px-3 py-1 text-xs font-semibold text-ink-950">
+              Start workout
+            </span>
           </div>
-          <div className="mt-5 grid grid-cols-7 gap-1.5 text-center">
+          <table className="mt-4 w-full text-left text-sm">
+            <thead>
+              <tr className="text-[11px] uppercase tracking-wide text-mute">
+                <th className="pb-2 font-medium">Exercise</th>
+                <th className="pb-2 font-medium">Sets</th>
+                <th className="pb-2 font-medium">Last</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ["Bench Press", "4", "60×6"],
+                ["OH Press", "3", "40×8"],
+                ["Laterals", "3", "10×12"],
+              ].map(([name, sets, last]) => (
+                <tr key={name} className="border-t border-line">
+                  <td className="py-2.5 pr-3 font-medium">{name}</td>
+                  <td className="py-2.5 font-mono text-mute">{sets}</td>
+                  <td className="py-2.5 font-mono text-lime">{last}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="mt-4 divide-y divide-line border-t border-line">
             {[
-              ["Mon", "Push", "Done"],
-              ["Tue", "Pull", "Done"],
-              ["Wed", "Legs", "Done"],
-              ["Thu", "Rest", "Rest"],
-              ["Fri", "Push", "Done"],
-              ["Sat", "Pull", ""],
-              ["Sun", "Rest", "Rest"],
-            ].map(([day, title, state]) => (
-              <div key={day} className="rounded-2xl bg-ink-700 px-1 py-2">
-                <p className="text-[10px] uppercase tracking-wide text-mute">{day}</p>
-                <p
-                  className={`mt-1 text-[11px] font-semibold ${
-                    title === "Rest" ? "text-mute" : "text-white"
+              ["Mon 11", "Push", "Done"],
+              ["Tue 12", "Pull", "—"],
+              ["Wed 13", "Rest", "Rest"],
+            ].map(([day, plan, status]) => (
+              <div
+                key={day}
+                className="grid grid-cols-[5rem_1fr_3rem] items-baseline gap-2 py-2 text-sm"
+              >
+                <span className="font-semibold">{day}</span>
+                <span className={plan === "Rest" ? "text-mute" : "font-medium"}>
+                  {plan}
+                </span>
+                <span
+                  className={`text-right ${
+                    status === "Done" ? "text-lime" : "text-mute"
                   }`}
                 >
-                  {title}
-                </p>
-                <p className="mt-1 text-[10px] text-mute">{state || "5"}</p>
+                  {status}
+                </span>
               </div>
             ))}
           </div>
@@ -132,8 +154,8 @@ export default function HomePage() {
             icon: HistoryIcon,
           },
           {
-            title: "Log or skip",
-            body: "Check off sets, or mark the session done without logging if you already trained.",
+            title: "Start or skip",
+            body: "Check off sets, or mark the session done without numbers if you already trained.",
             icon: PlusIcon,
           },
           {

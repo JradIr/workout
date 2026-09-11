@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { ScreenSkeleton } from "@/components/screen-skeleton";
+import { WeekTable } from "@/components/week-table";
 import { ChevronDownIcon, ChevronUpIcon } from "@/components/icons";
 import { planForWeekday, WEEKDAY_LABELS, WEEKDAY_ORDER } from "@/lib/schedule";
 import { SPLIT_PRESETS } from "@/lib/splits";
@@ -48,20 +49,28 @@ export default function SchedulePage() {
     <div>
       <PageHeader
         eyebrow="Routine"
-        title="Weekly schedule"
+        title="Week plan"
         action={
           <button
             type="button"
             onClick={() => setPickerOpen(true)}
             className="btn-primary px-4 py-2 text-sm"
           >
-            Choose split
+            Pick a weekly plan
           </button>
         }
       />
       <p className="mb-5 text-sm leading-6 text-mute">
-        Tap a day to edit its lifts. Those lists are what Log sets will load.
+        Tap a day to change the lifts. Start workout loads this list.
       </p>
+
+      <div className="mb-5">
+        <WeekTable editable />
+      </div>
+
+      <h2 className="mb-2 text-sm font-medium uppercase tracking-wide text-mute">
+        Swap days
+      </h2>
 
       <div className="space-y-2">
         {WEEKDAY_ORDER.map((weekday, index) => {
@@ -113,7 +122,7 @@ export default function SchedulePage() {
         <div className="fixed inset-0 z-30 flex items-end bg-black/60 p-4 sm:items-center">
           <div className="w-full max-w-lg rounded-3xl border border-line bg-ink-900 p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Choose split</h2>
+              <h2 className="text-lg font-semibold">Pick a weekly plan</h2>
               <button
                 type="button"
                 onClick={() => setPickerOpen(false)}

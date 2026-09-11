@@ -25,6 +25,10 @@ export function dayKey(date = new Date()) {
   return format(date, "yyyy-MM-dd");
 }
 
+export function todayLogHref(date = new Date()) {
+  return `/log?weekday=${date.getDay()}&date=${dayKey(date)}`;
+}
+
 export function weekDates(now = new Date(), weekOffset = 0) {
   const start = addWeeks(startOfWeek(now, { weekStartsOn: 1 }), weekOffset);
   return WEEKDAY_ORDER.map((weekday, index) => {

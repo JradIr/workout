@@ -131,9 +131,9 @@ function RoutineDayInner({
                   setBusy(true);
                   void markDayDone(dateParam, displayTitle).finally(() => setBusy(false));
                 }}
-                className="btn-primary px-4 py-2 text-sm"
+                className="rounded-2xl border border-line px-4 py-2 text-sm"
               >
-                I did it
+                Mark done (no numbers)
               </button>
             ) : null}
             {marked && !logged ? (
@@ -151,9 +151,9 @@ function RoutineDayInner({
             ) : null}
             <Link
               href={`/log?weekday=${weekday}&date=${dateParam}`}
-              className="rounded-2xl border border-line px-4 py-2 text-sm font-medium"
+              className="btn-primary px-4 py-2 text-sm font-medium"
             >
-              Log sets
+              Start workout
             </Link>
           </div>
         </div>

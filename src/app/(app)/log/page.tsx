@@ -15,6 +15,7 @@ function LogInner() {
   const weekday = weekdayValue != null ? Number(weekdayValue) : null;
   const date = params.get("date");
   const workoutId = params.get("workoutId");
+  const duplicate = params.get("duplicate") === "1";
 
   if (loading) return <ScreenSkeleton />;
 
@@ -22,13 +23,20 @@ function LogInner() {
     <div>
       <PageHeader
         eyebrow="Session"
-        title={workoutId ? "Edit workout" : plan ? `Log ${plan}` : "Log workout"}
+        title={
+          workoutId
+            ? "Edit workout"
+            : params.get("duplicate")
+              ? "Repeat last session"
+              : "Start workout"
+        }
       />
       <WorkoutEditor
         plan={plan}
         weekday={Number.isInteger(weekday) ? weekday : null}
         date={date}
         workoutId={workoutId}
+        duplicate={duplicate}
       />
     </div>
   );

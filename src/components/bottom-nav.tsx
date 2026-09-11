@@ -9,24 +9,25 @@ import {
   PlusIcon,
   UserIcon,
 } from "@/components/icons";
-
-const links = [
-  { href: "/dashboard", label: "Home", icon: HomeIcon },
-  { href: "/history", label: "History", icon: HistoryIcon },
-  { href: "/log", label: "Log", icon: PlusIcon, primary: true },
-  { href: "/progress", label: "Progress", icon: ChartIcon },
-  { href: "/profile", label: "You", icon: UserIcon },
-];
+import { todayLogHref } from "@/lib/schedule";
 
 export function BottomNav() {
   const pathname = usePathname();
+  const links = [
+    { href: "/dashboard", label: "Home", icon: HomeIcon },
+    { href: "/history", label: "History", icon: HistoryIcon },
+    { href: todayLogHref(), label: "Start", icon: PlusIcon, primary: true },
+    { href: "/progress", label: "Progress", icon: ChartIcon },
+    { href: "/profile", label: "You", icon: UserIcon },
+  ];
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-ink-900/90 backdrop-blur-md">
       <div className="mx-auto grid max-w-lg grid-cols-5 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
         {links.map((link) => {
+          const pathOnly = link.href.split("?")[0];
           const active =
-            pathname === link.href || pathname.startsWith(`${link.href}/`);
+            pathname === pathOnly || pathname.startsWith(`${pathOnly}/`);
           const Icon = link.icon;
 
           if (link.primary) {

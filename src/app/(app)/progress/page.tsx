@@ -129,7 +129,7 @@ export default function ProgressPage() {
                 metric === "volume" ? "bg-lime text-ink-950" : "bg-ink-800 text-mute"
               }`}
             >
-              Volume
+              {unit} lifted
             </button>
           </div>
 
