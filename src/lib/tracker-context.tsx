@@ -12,14 +12,22 @@ import { format } from "date-fns";
 import { DEFAULT_SPLIT, exercisesForTitle, splitById } from "@/lib/splits";
 import { sortWorkout } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/client";
+import {
+  isEquipmentId,
+  isExperienceLevel,
+  isTrainingGoal,
+} from "@/lib/profile";
 import type {
   BodyweightEntry,
   DayCompletion,
+  EquipmentId,
+  ExperienceLevel,
   Profile,
   RoutineDay,
   RoutineExercise,
   RoutineExerciseDraft,
   RoutineKind,
+  TrainingGoal,
   WeightUnit,
   Workout,
   WorkoutInsert,
@@ -27,6 +35,17 @@ import type {
 
 const ROUTINE_SELECT =
   "id, user_id, weekday, kind, title, template_name, routine_exercises(id, routine_day_id, name, sort_order, set_count, default_reps)";
+
+type ProfilePatch = {
+  display_name?: string | null;
+  unit?: WeightUnit;
+  height_cm?: number | null;
+  body_weight?: number | null;
+  goal?: TrainingGoal | null;
+  experience?: ExperienceLevel | null;
+  equipment?: EquipmentId[];
+  profile_completed_at?: string | null;
+};
 
 type TrackerContextValue = {
   loading: boolean;
@@ -54,10 +73,7 @@ type TrackerContextValue = {
   markDayDone: (day: string, title: string) => Promise<void>;
   unmarkDay: (day: string) => Promise<void>;
   saveBodyweight: (day: string, weight: number, unit: WeightUnit) => Promise<void>;
-  updateProfile: (patch: {
-    display_name?: string | null;
-    unit?: WeightUnit;
-  }) => Promise<void>;
+  updateProfile: (patch: ProfilePatch) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -74,6 +90,55 @@ function isMissingTable(error: { code?: string; message?: string } | null) {
     message.includes("bodyweight") ||
     message.includes("schema cache")
   );
+}
+
+function mapProfile(
+  row: Record<string, unknown> | null,
+  userId: string,
+  fallbackName: string,
+): Profile {
+  if (!row) {
+    return {
+      id: userId,
+      display_name: fallbackName,
+      unit: "kg",
+      height_cm: null,
+      body_weight: null,
+      goal: null,
+      experience: null,
+      equipment: [],
+    };
+  }
+
+  const goalValue = typeof row.goal === "string" ? row.goal : "";
+  const experienceValue = typeof row.experience === "string" ? row.experience : "";
+
+  return {
+    id: String(row.id ?? userId),
+    display_name: typeof row.display_name === "string" ? row.display_name : null,
+    unit: row.unit === "lb" ? "lb" : "kg",
+    height_cm: row.height_cm == null || !Number.isFinite(Number(row.height_cm))
+      ? null
+      : Number(row.height_cm),
+    body_weight:
+      row.body_weight == null || !Number.isFinite(Number(row.body_weight))
+        ? null
+        : Number(row.body_weight),
+    goal: isTrainingGoal(goalValue) ? goalValue : null,
+    experience: isExperienceLevel(experienceValue) ? experienceValue : null,
+    equipment: Array.isArray(row.equipment)
+      ? row.equipment.filter(
+          (item): item is EquipmentId =>
+            typeof item === "string" && isEquipmentId(item),
+        )
+      : [],
+    profile_completed_at:
+      "profile_completed_at" in row
+        ? row.profile_completed_at == null
+          ? null
+          : String(row.profile_completed_at)
+        : undefined,
+  };
 }
 
 const TrackerContext = createContext<TrackerContextValue | null>(null);
@@ -226,25 +291,33 @@ export function TrackerProvider({ children }: { children: React.ReactNode }) {
     setUserId(user.id);
     setEmail(user.email ?? null);
 
-    let { data: profileRow, error: profileError } = await supabase
+    let profileRow: Record<string, unknown> | null = null;
+    let profileError: { code?: string; message?: string } | null = null;
+
+    const fetched = await supabase
       .from("profiles")
-      .select("id, display_name, unit")
+      .select("*")
       .eq("id", user.id)
       .maybeSingle();
+    profileRow = (fetched.data as Record<string, unknown> | null) ?? null;
+    profileError = fetched.error;
 
     if (!profileRow) {
-      const { data: created, error: upsertError } = await supabase
+      const created = await supabase
         .from("profiles")
         .upsert({
           id: user.id,
           display_name: displayNameFrom(user),
           unit: "kg",
         })
-        .select("id, display_name, unit")
+        .select("*")
         .single();
-      profileRow = created;
-      profileError = upsertError;
+      profileRow = (created.data as Record<string, unknown> | null) ?? null;
+      profileError = created.error;
     }
+
+    const legacyProfile =
+      profileRow != null && !("profile_completed_at" in profileRow);
 
     const { data: workoutRows, error: workoutError } = await supabase
       .from("workouts")
@@ -348,8 +421,12 @@ export function TrackerProvider({ children }: { children: React.ReactNode }) {
       setError(
         "Bodyweight tracking needs a SQL update. Run supabase/routines.sql in the SQL editor, then refresh.",
       );
+    } else if (legacyProfile) {
+      setError(
+        "Profile setup needs a SQL update. Run supabase/profile.sql in the SQL editor, then refresh.",
+      );
     } else if (profileError) {
-      setError(profileError.message);
+      setError(profileError.message ?? "Could not load profile.");
     } else if (workoutError) {
       setError(workoutError.message);
     } else if (routineError) {
@@ -362,13 +439,7 @@ export function TrackerProvider({ children }: { children: React.ReactNode }) {
       setError(null);
     }
 
-    setProfile(
-      (profileRow as Profile | null) ?? {
-        id: user.id,
-        display_name: displayNameFrom(user),
-        unit: "kg",
-      },
-    );
+    setProfile(mapProfile(profileRow, user.id, displayNameFrom(user)));
     setWorkouts(mapWorkouts((workoutRows as WorkoutRow[] | null) ?? []));
     setRoutineDays(mappedRoutine);
     setCompletions(
@@ -661,7 +732,7 @@ export function TrackerProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateProfile = useCallback(
-    async (patch: { display_name?: string | null; unit?: WeightUnit }) => {
+    async (patch: ProfilePatch) => {
       if (!userId) throw new Error("Not signed in");
       const supabase = createClient();
       const { error: updateError } = await supabase

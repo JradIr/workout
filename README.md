@@ -19,7 +19,7 @@ Project ref: `uexppshrahzeijdolimk` (ap-southeast-2).
 
 1. In [API settings](https://supabase.com/dashboard/project/uexppshrahzeijdolimk/settings/api), copy the **anon / publishable** key into `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`.
 2. In **Project Settings → Database**, replace `[YOUR-PASSWORD]` in `DATABASE_URL` and `DIRECT_URL` if you use Drizzle locally.
-3. In **SQL Editor**, run `supabase/schema.sql`. If the app already had tables, run `supabase/schedule.sql` then `supabase/routines.sql`.
+3. In **SQL Editor**, run `supabase/schema.sql`. If the app already had tables, run `supabase/schedule.sql`, then `supabase/routines.sql`, then `supabase/profile.sql`.
 4. Enable **Google** under **Authentication → Sign In / Providers**. Paste the Google Cloud Client ID and Client Secret there (not in Next.js).
 5. **Authentication → URL Configuration**
    - Site URL: `http://localhost:3000` while developing

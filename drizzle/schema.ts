@@ -20,12 +20,34 @@ export const profiles = pgTable(
     id: uuid("id").primaryKey(),
     displayName: text("display_name"),
     unit: text("unit").notNull().default("kg"),
+    heightCm: numeric("height_cm", { mode: "number" }),
+    bodyWeight: numeric("body_weight", { mode: "number" }),
+    goal: text("goal"),
+    experience: text("experience"),
+    equipment: text("equipment").array().notNull().default(sql`'{}'::text[]`),
+    profileCompletedAt: timestamp("profile_completed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
   (table) => [
     check("profiles_unit_check", sql`${table.unit} in ('kg', 'lb')`),
+    check(
+      "profiles_height_cm_check",
+      sql`${table.heightCm} is null or (${table.heightCm} >= 80 and ${table.heightCm} <= 250)`,
+    ),
+    check(
+      "profiles_body_weight_check",
+      sql`${table.bodyWeight} is null or ${table.bodyWeight} > 0`,
+    ),
+    check(
+      "profiles_goal_check",
+      sql`${table.goal} is null or ${table.goal} in ('strength', 'hypertrophy', 'fat_loss', 'general')`,
+    ),
+    check(
+      "profiles_experience_check",
+      sql`${table.experience} is null or ${table.experience} in ('beginner', 'intermediate', 'advanced')`,
+    ),
   ],
 );
 

@@ -7,6 +7,20 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users on delete cascade,
   display_name text,
   unit text not null default 'kg' check (unit in ('kg', 'lb')),
+  height_cm numeric check (height_cm is null or (height_cm >= 80 and height_cm <= 250)),
+  body_weight numeric check (body_weight is null or body_weight > 0),
+  goal text check (
+    goal is null
+    or goal in ('strength', 'hypertrophy', 'fat_loss', 'general')
+  ),
+  experience text check (
+    experience is null
+    or experience in ('beginner', 'intermediate', 'advanced')
+  ),
+  equipment text[] not null default '{}' check (
+    equipment <@ array['barbell', 'dumbbells', 'machines', 'cables', 'bodyweight']::text[]
+  ),
+  profile_completed_at timestamptz,
   created_at timestamptz not null default now()
 );
 

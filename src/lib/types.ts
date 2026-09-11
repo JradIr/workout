@@ -1,9 +1,25 @@
 export type WeightUnit = "kg" | "lb";
 
+export type TrainingGoal = "strength" | "hypertrophy" | "fat_loss" | "general";
+export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
+export type EquipmentId =
+  | "barbell"
+  | "dumbbells"
+  | "machines"
+  | "cables"
+  | "bodyweight";
+
 export type Profile = {
   id: string;
   display_name: string | null;
   unit: WeightUnit;
+  height_cm: number | null;
+  body_weight: number | null;
+  goal: TrainingGoal | null;
+  experience: ExperienceLevel | null;
+  equipment: EquipmentId[];
+  /** undefined = column not in the database yet; null = new account, not finished */
+  profile_completed_at?: string | null;
 };
 
 export type WorkoutSet = {
